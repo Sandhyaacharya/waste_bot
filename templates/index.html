@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Waste Segregation Guide Bot</title>
+<style>
+body{background:#e8f5e9; font-family:Arial; padding:15px}
+.box{background:white; max-width:600px; margin:auto; padding:20px; border-radius:15px}
+h2{color:#1b5e20}
+#chat{border:1px solid #ddd; height:300px; overflow-y:auto; padding:10px; border-radius:10px}
+.msg{background:#e8f5e9; padding:10px; border-radius:10px; margin:8px 0}
+input{width:75%; padding:12px; border-radius:10px; border:1px solid #ccc}
+button{background:#1b7a3d; color:white; border:none; padding:12px 18px; border-radius:10px; cursor:pointer}
+</style>
+</head>
+<body>
+<div class="box">
+<h2>♻️ Waste Segregation Guide Bot</h2>
+<p>Your simple guide to sorting household waste</p>
+<button onclick="clearChat()">Clear Chat</button>
+<br><br>
+<div id="chat"><div class="msg"><b>Guide Bot</b><br>Hello! Ask a waste-related question or enter an item you want to sort.</div></div>
+<br>
+<button onclick="speakLast()">🎤 Speak</button>
+<br><br>
+<input type="file" id="img" accept="image/*" onchange="preview(event)"><br>
+<small>Upload an image to preview it.</small><br>
+<img id="preview" style="max-width:100%; display:none">
+<br><br>
+<input id="inp" placeholder="Ask a waste-related question...">
+<button onclick="send()">Send</button>
+<br><br>
+<div style="background:#e8f5e9; padding:15px; border-radius:10px">
+<h3>Waste Statistics Dashboard</h3>
+<button onclick="viewStats()">View Statistics</button>
+<div id="stats"></div>
+</div>
+</div>
+<script>
+let lastReply = "Hello! Ask a waste-related question";
+async function send(){
+  let v = document.getElementById("inp").value;
+  if(!v) return;
+  document.getElementById("chat").innerHTML += `<div class="msg"><b>You</b><br>${v}</div>`;
+  document.getElementById("inp").value = "";
+  let r = await fetch("/chat", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({message:v})});
+  let d = await r.json();
+  lastReply = d.reply.replace(/<[^>]*>/g," ");
+  document.getElementById("chat").innerHTML += `<div class="msg"><b>Guide Bot</b><br>${d.reply}</div>`;
+}
+function speakLast(){ let u = new SpeechSynthesisUtterance(lastReply); speechSynthesis.speak(u); }
+function preview(e){ let f = e.target.files[0]; if(f){ let img=document.getElementById("preview"); img.src=URL.createObjectURL(f); img.style.display="block"; } }
+async function viewStats(){ let r=await fetch("/stats"); let d=await r.json(); document.getElementById("stats").innerHTML = `<br>Wet: ${d.Wet} | Dry: ${d.Dry} | Hazardous: ${d.Hazardous} | E-Waste: ${d["E-Waste"]} | General: ${d.General}`; }
+async function clearChat(){ await fetch("/clear"); document.getElementById("chat").innerHTML='<div class="msg"><b>Guide Bot</b><br>Hello! Ask a waste-related question.</div>'; }
+</script>
+</body>
+</html>
